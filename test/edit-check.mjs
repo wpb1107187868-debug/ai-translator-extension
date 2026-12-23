@@ -59,8 +59,9 @@ console.log('编辑工具:', tools.join(', '));
 
 // 选择荧光标记并绘制
 await page.click('#ai-edit-menu [data-tool="highlight"]');
+const menuHidden = await page.$$eval('#ai-edit-menu', (els) => els.length === 0);
 const editing = await page.$eval('.ai-bubble.pinned', (el) => el.classList.contains('editing'));
-console.log('进入编辑态:', editing);
+console.log('选工具后菜单隐藏:', menuHidden, '| 进入编辑态:', editing);
 await page.mouse.move(box.x + 20, box.y + 20);
 await page.mouse.down();
 await page.mouse.move(box.x + 160, box.y + 20, { steps: 6 });
@@ -129,7 +130,7 @@ const done = await page.evaluate(() => ({
 console.log('完成编辑:', JSON.stringify(done), '| 页面错误:', errors.length ? errors : 'none');
 
 await browser.close(); server.close();
-const ok = tools.length === 5 && editing && hasPixels && mosaicCleared.gray === 0
+const ok = tools.length === 5 && menuHidden && editing && hasPixels && mosaicCleared.gray === 0
   && mosaicCleared.yellow > 0 && cleared && editable === 'true'
   && done.menu === 0 && done.editing === 0 && errors.length === 0;
 if (!ok) process.exitCode = 1;

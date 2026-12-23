@@ -81,7 +81,12 @@ console.log('向上滚 2 次:', JSON.stringify(up));
 const upMore = await wheel(-100, 10);
 console.log('继续向上（上限）:', JSON.stringify(upMore));
 
-await page.click('.ai-bubble.pinned .ai-bubble-pin');
+const rect = await page.$eval('.ai-bubble.pinned .ai-bubble-body', (el) => {
+  const r = el.getBoundingClientRect(); return { x: r.x, y: r.y };
+});
+await page.mouse.click(rect.x + 30, rect.y + 15, { button: 'right' });
+await page.waitForSelector('#ai-edit-menu');
+await page.click('#ai-edit-menu [data-act="unpin"]');
 const afterUnpin = await page.$eval('#ai-translate-bubble', (el) => ({
   opacity: el.style.opacity,
   data: el.dataset.opacity || null

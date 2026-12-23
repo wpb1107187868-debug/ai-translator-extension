@@ -79,10 +79,14 @@
   z-index: 2147483647;
   box-shadow: 0 14px 44px rgba(40, 46, 90, 0.26);
   border-color: #c9cfff;
+  cursor: grab;
 }
-.ai-bubble.pinned .ai-bubble-head { cursor: grab; }
-.ai-bubble.dragging .ai-bubble-head { cursor: grabbing; }
-.ai-bubble.dragging { transition: none; }
+/* 贴图模式只展示译文内容，隐藏标题栏与底部按钮 */
+.ai-bubble.pinned .ai-bubble-head,
+.ai-bubble.pinned .ai-bubble-foot { display: none; }
+.ai-bubble.pinned .ai-bubble-body { padding: 12px 14px; min-height: 0; max-height: 320px; }
+.ai-bubble.dragging { cursor: grabbing; transition: none; }
+.ai-bubble.editing { cursor: default; }
 #ai-translate-bubble .ai-bubble-body {
   padding: 14px;
   max-height: 260px;
@@ -192,6 +196,8 @@
 }
 .ai-edit-tool-btn:hover, .ai-edit-act:hover { background: #f0f2ff; border-color: #dde1ff; }
 .ai-edit-tool-btn.active { background: #eef0ff; border-color: #8a94ff; color: #4a56e0; font-weight: 600; }
+.ai-edit-act.danger { color: #d33; }
+.ai-edit-act.danger:hover { background: #fff2f2; border-color: #f0c9c9; }
 .ai-edit-act.primary { background: #5b6cff; color: #fff; text-align: center; font-weight: 600; }
 .ai-edit-act.primary:hover { background: #4b5bf0; color: #fff; }
 

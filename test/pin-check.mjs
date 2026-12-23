@@ -53,8 +53,21 @@ const pinned = await page.$eval('.ai-bubble.pinned', el => ({
 }));
 console.log('固定状态:', JSON.stringify(pinned));
 
-const head = await page.$('.ai-bubble.pinned .ai-bubble-head');
-const box = await head.boundingBox();
+// 贴图模式只显示译文，拖动整个贴图
+const minimal = await page.evaluate(() => {
+  const b = document.querySelector('.ai-bubble.pinned');
+  const head = b.querySelector('.ai-bubble-head');
+  const foot = b.querySelector('.ai-bubble-foot');
+  return {
+    headHidden: getComputedStyle(head).display === 'none',
+    footHidden: getComputedStyle(foot).display === 'none',
+    bodyText: b.querySelector('.ai-bubble-body').textContent.trim()
+  };
+});
+console.log('仅显示译文:', JSON.stringify(minimal));
+
+const pinnedEl = await page.$('.ai-bubble.pinned');
+const box = await pinnedEl.boundingBox();
 await page.mouse.move(box.x + 40, box.y + 12);
 await page.mouse.down();
 await page.mouse.move(box.x + 140, box.y + 62, {steps: 5});
@@ -70,7 +83,13 @@ const state = await page.evaluate(() => ({
 }));
 console.log('新划词后状态:', JSON.stringify(state));
 
-await page.click('.ai-bubble.pinned .ai-bubble-pin');
+// 通过右键菜单取消贴图
+const rect = await page.$eval('.ai-bubble.pinned .ai-bubble-body', (el) => {
+  const r = el.getBoundingClientRect(); return { x: r.x, y: r.y };
+});
+await page.mouse.click(rect.x + 30, rect.y + 15, { button: 'right' });
+await page.waitForSelector('#ai-edit-menu');
+await page.click('#ai-edit-menu [data-act="unpin"]');
 const unpinned = await page.evaluate(() => ({
   pinnedCount: document.querySelectorAll('.ai-bubble.pinned').length,
   fixedCount: [...document.querySelectorAll('.ai-bubble')].filter(b => b.style.position === 'fixed').length
@@ -83,4 +102,4 @@ const closed = await page.$$eval('.ai-bubble', els => els.length === 0);
 console.log('全部关闭:', closed, '| 页面错误:', errors.length ? errors : 'none');
 
 await browser.close(); server.close();
-if (!pinExists || pinned.hasId || pinned.position !== 'fixed' || moved.left === pinned.left || state.pinnedCount !== 1 || state.totalBubbles !== 2 || unpinned.pinnedCount !== 0 || !closed || errors.length) process.exitCode = 1;
+if (!pinExists || !minimal.headHidden || !minimal.footHidden || pinned.hasId || pinned.position !== 'fixed' || moved.left === pinned.left || state.pinnedCount !== 1 || state.totalBubbles !== 2 || unpinned.pinnedCount !== 0 || !closed || errors.length) process.exitCode = 1;

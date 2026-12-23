@@ -148,13 +148,15 @@
     }
   }
 
-  /** 让气泡可拖动（拖动头部移动位置） */
+  /** 让气泡可拖动（贴图模式可拖动整个贴图，标注绘制时让位给画布） */
   function makeDraggable(bubble, handle) {
     let dragging = false;
     let startX = 0, startY = 0, originLeft = 0, originTop = 0;
 
     handle.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
       if (e.target.closest('button')) return;
+      if (e.target.closest('.ai-bubble-canvas') && bubble.classList.contains('editing')) return;
       dragging = true;
       e.preventDefault();
       startX = e.clientX;
@@ -229,37 +231,48 @@
       showToast(`贴图透明度 ${Math.round(opacity * 100)}%`);
     }, { passive: false });
 
-    pinBtn.onclick = () => {
-      pinned = !pinned;
-      bubble.classList.toggle('pinned', pinned);
-      pinBtn.classList.toggle('pinned-active', pinned);
-      pinBtn.title = pinned ? '取消贴图固定' : '贴图固定（可拖动、滚轮调透明度）';
-      if (pinned) {
-        // 转为固定贴图：浮于页面上方，不随新划词消失，可拖动
-        bubble.style.position = 'fixed';
-        bubble.style.left = `${Math.max(8, Math.min(parseFloat(bubble.style.left) - window.scrollX, document.documentElement.clientWidth - 330))}px`;
-        bubble.style.top = `${Math.max(8, Math.min(parseFloat(bubble.style.top) - window.scrollY, document.documentElement.clientHeight - 220))}px`;
-        if (!state.pinnedBubbles.includes(bubble)) state.pinnedBubbles.push(bubble);
-        if (state.bubble === bubble) {
-          // 让出 id，避免与后续新建的划词气泡重复
-          bubble.removeAttribute('id');
-          state.bubble = null;
-        }
-        makeDraggable(bubble, head);
-        showToast('已贴图固定，可拖动标题栏、滚轮调透明度', 'success');
-      } else {
-        bubble.style.position = 'absolute';
-        bubble.style.left = `${parseFloat(bubble.style.left) + window.scrollX}px`;
-        bubble.style.top = `${parseFloat(bubble.style.top) + window.scrollY}px`;
-        opacity = 1;
-        bubble.style.opacity = '1';
-        delete bubble.dataset.opacity;
-        state.pinnedBubbles = state.pinnedBubbles.filter((b) => b !== bubble);
-        closeBubble(); // 关闭可能存在的临时气泡，避免重叠遮挡
-        bubble.id = 'ai-translate-bubble';
-        state.bubble = bubble;
+    function pinBubble() {
+      if (pinned) return;
+      pinned = true;
+      bubble.classList.add('pinned');
+      pinBtn.classList.add('pinned-active');
+      pinBtn.title = '取消贴图固定';
+      // 转为固定贴图：只展示译文，浮于页面上方、可拖动、滚轮调透明度
+      bubble.style.position = 'fixed';
+      bubble.style.left = `${Math.max(8, Math.min(parseFloat(bubble.style.left) - window.scrollX, document.documentElement.clientWidth - 330))}px`;
+      bubble.style.top = `${Math.max(8, Math.min(parseFloat(bubble.style.top) - window.scrollY, document.documentElement.clientHeight - 220))}px`;
+      if (!state.pinnedBubbles.includes(bubble)) state.pinnedBubbles.push(bubble);
+      if (state.bubble === bubble) {
+        // 让出 id，避免与后续新建的划词气泡重复
+        bubble.removeAttribute('id');
+        state.bubble = null;
       }
-    };
+      makeDraggable(bubble, bubble);
+      showToast('已贴图固定，可拖动贴图、滚轮调透明度、右键编辑', 'success');
+    }
+
+    function unpinBubble() {
+      if (!pinned) return;
+      pinned = false;
+      bubble.classList.remove('pinned');
+      pinBtn.classList.remove('pinned-active');
+      pinBtn.title = '贴图固定（可拖动、滚轮调透明度）';
+      bubble.style.position = 'absolute';
+      bubble.style.left = `${parseFloat(bubble.style.left) + window.scrollX}px`;
+      bubble.style.top = `${parseFloat(bubble.style.top) + window.scrollY}px`;
+      opacity = 1;
+      bubble.style.opacity = '1';
+      delete bubble.dataset.opacity;
+      state.pinnedBubbles = state.pinnedBubbles.filter((b) => b !== bubble);
+      closeBubble(); // 关闭可能存在的临时气泡，避免重叠遮挡
+      bubble.id = 'ai-translate-bubble';
+      state.bubble = bubble;
+    }
+
+    pinBtn.onclick = () => (pinned ? unpinBubble() : pinBubble());
+    bubble._pinBubble = pinBubble;
+    bubble._unpinBubble = unpinBubble;
+    bubble._removeBubble = removeBubble;
     closeBtn.onclick = removeBubble;
     bubble.querySelector('.ai-bubble-copy').onclick = async () => {
       const text = bubble.querySelector('.ai-bubble-body').textContent;
@@ -402,6 +415,8 @@
     bubble.querySelectorAll('.ai-edit-tool-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.tool === toolId);
     });
+    // 选好工具后立即隐藏菜单，避免遮挡贴图内容；再次右击可重新唤出
+    closeEditMenu();
   }
 
   function exitEditMode() {
@@ -641,6 +656,9 @@
         <button class="ai-edit-act" data-act="clear">🗑 清空标注</button>
         <button class="ai-edit-act" data-act="text">✎ 编辑文字</button>
         <button class="ai-edit-act" data-act="save">💾 另存为</button>
+        ${bubble.classList.contains('pinned') ? `
+        <button class="ai-edit-act" data-act="unpin">📌 取消贴图</button>
+        <button class="ai-edit-act danger" data-act="close">✕ 关闭贴图</button>` : ''}
         <button class="ai-edit-act primary" data-act="done">✓ 完成</button>
       </div>`;
 
@@ -665,6 +683,14 @@
       saveBubbleAsPng(bubble);
       closeEditMenu();
     };
+    menu.querySelector('[data-act="unpin"]')?.addEventListener('click', () => {
+      bubble._unpinBubble?.();
+      exitEditMode();
+    });
+    menu.querySelector('[data-act="close"]')?.addEventListener('click', () => {
+      bubble._removeBubble?.();
+      exitEditMode();
+    });
     menu.querySelector('[data-act="done"]').onclick = exitEditMode;
   }
 
