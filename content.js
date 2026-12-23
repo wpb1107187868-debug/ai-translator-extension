@@ -12,6 +12,7 @@
     originalTexts: [],       // 全页面翻译前的文本节点缓存 [{node, text, replaced}]
     translated: false,
     bubble: null,
+    pinnedBubbles: [],       // 已粘贴固定的译文气泡
     panel: null
   };
 
@@ -144,15 +145,49 @@
     }
   }
 
+  /** 让气泡可拖动（拖动头部移动位置） */
+  function makeDraggable(bubble, handle) {
+    let dragging = false;
+    let startX = 0, startY = 0, originLeft = 0, originTop = 0;
+
+    handle.addEventListener('mousedown', (e) => {
+      if (e.target.closest('button')) return;
+      dragging = true;
+      e.preventDefault();
+      startX = e.clientX;
+      startY = e.clientY;
+      originLeft = parseFloat(bubble.style.left) || 0;
+      originTop = parseFloat(bubble.style.top) || 0;
+      bubble.classList.add('dragging');
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const left = Math.max(8, originLeft + e.clientX - startX);
+      const top = Math.max(8, originTop + e.clientY - startY);
+      bubble.style.left = `${left}px`;
+      bubble.style.top = `${top}px`;
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      bubble.classList.remove('dragging');
+    });
+  }
+
   function createBubble(rect) {
     closeBubble();
     const bubble = document.createElement('div');
     bubble.id = 'ai-translate-bubble';
-    bubble.className = 'ai-translate-ignore';
+    bubble.className = 'ai-translate-ignore ai-bubble';
     bubble.innerHTML = `
       <div class="ai-bubble-head">
         <span class="ai-bubble-title">AI 翻译</span>
-        <button class="ai-bubble-close" title="关闭">×</button>
+        <div class="ai-bubble-tools">
+          <button class="ai-bubble-pin" title="贴图固定（可拖动）">📌</button>
+          <button class="ai-bubble-close" title="关闭">×</button>
+        </div>
       </div>
       <div class="ai-bubble-body"><span class="ai-bubble-loading">翻译中…</span></div>
       <div class="ai-bubble-foot">
@@ -166,7 +201,46 @@
     bubble.style.top = `${y}px`;
     document.body.appendChild(bubble);
 
-    bubble.querySelector('.ai-bubble-close').onclick = closeBubble;
+    const pinBtn = bubble.querySelector('.ai-bubble-pin');
+    const closeBtn = bubble.querySelector('.ai-bubble-close');
+    const head = bubble.querySelector('.ai-bubble-head');
+
+    function removeBubble() {
+      bubble.remove();
+      state.pinnedBubbles = state.pinnedBubbles.filter((b) => b !== bubble);
+      if (state.bubble === bubble) state.bubble = null;
+    }
+
+    let pinned = false;
+    pinBtn.onclick = () => {
+      pinned = !pinned;
+      bubble.classList.toggle('pinned', pinned);
+      pinBtn.classList.toggle('pinned-active', pinned);
+      pinBtn.title = pinned ? '取消贴图固定' : '贴图固定（可拖动）';
+      if (pinned) {
+        // 转为固定贴图：浮于页面上方，不随新划词消失，可拖动
+        bubble.style.position = 'fixed';
+        bubble.style.left = `${Math.max(8, Math.min(parseFloat(bubble.style.left) - window.scrollX, document.documentElement.clientWidth - 330))}px`;
+        bubble.style.top = `${Math.max(8, Math.min(parseFloat(bubble.style.top) - window.scrollY, document.documentElement.clientHeight - 220))}px`;
+        if (!state.pinnedBubbles.includes(bubble)) state.pinnedBubbles.push(bubble);
+        if (state.bubble === bubble) {
+          // 让出 id，避免与后续新建的划词气泡重复
+          bubble.removeAttribute('id');
+          state.bubble = null;
+        }
+        makeDraggable(bubble, head);
+        showToast('已贴图固定，可拖动标题栏调整位置', 'success');
+      } else {
+        bubble.style.position = 'absolute';
+        bubble.style.left = `${parseFloat(bubble.style.left) + window.scrollX}px`;
+        bubble.style.top = `${parseFloat(bubble.style.top) + window.scrollY}px`;
+        state.pinnedBubbles = state.pinnedBubbles.filter((b) => b !== bubble);
+        closeBubble(); // 关闭可能存在的临时气泡，避免重叠遮挡
+        bubble.id = 'ai-translate-bubble';
+        state.bubble = bubble;
+      }
+    };
+    closeBtn.onclick = removeBubble;
     bubble.querySelector('.ai-bubble-copy').onclick = async () => {
       const text = bubble.querySelector('.ai-bubble-body').textContent;
       try {
@@ -191,7 +265,7 @@
     body.innerHTML = '<span class="ai-bubble-loading">翻译中…</span>';
 
     const response = await sendMessage({ type: 'translate', text });
-    if (!state.bubble || state.bubble !== bubble) return;
+    if (!bubble.isConnected) return;
     if (response.ok) {
       body.textContent = response.text;
     } else {

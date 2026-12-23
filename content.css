@@ -49,6 +49,20 @@
   color: #fff;
 }
 .ai-bubble-title, .ai-panel-title { font-weight: 600; font-size: 13px; letter-spacing: 0.3px; }
+.ai-bubble-tools { display: flex; align-items: center; gap: 2px; }
+.ai-bubble-pin {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+  opacity: 0.85;
+  transition: opacity 0.15s, transform 0.15s;
+}
+.ai-bubble-pin:hover { opacity: 1; transform: scale(1.12); }
+.ai-bubble-pin.pinned-active { opacity: 1; background: rgba(255, 255, 255, 0.22); border-radius: 5px; }
 .ai-bubble-close, .ai-panel-close {
   border: 0;
   background: transparent;
@@ -60,6 +74,15 @@
   opacity: 0.85;
 }
 .ai-bubble-close:hover, .ai-panel-close:hover { opacity: 1; }
+#ai-translate-bubble { z-index: 2147483646; }
+.ai-bubble.pinned {
+  z-index: 2147483647;
+  box-shadow: 0 14px 44px rgba(40, 46, 90, 0.26);
+  border-color: #c9cfff;
+}
+.ai-bubble.pinned .ai-bubble-head { cursor: grab; }
+.ai-bubble.dragging .ai-bubble-head { cursor: grabbing; }
+.ai-bubble.dragging { transition: none; }
 #ai-translate-bubble .ai-bubble-body {
   padding: 14px;
   max-height: 260px;
