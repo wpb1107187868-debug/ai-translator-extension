@@ -16,7 +16,9 @@
     panel: null,
     editMenu: null,          // 右键编辑菜单
     editBubble: null,        // 当前正在编辑的气泡
-    editTool: null           // 当前编辑工具
+    editTool: null,          // 当前编辑工具
+    selectBar: null,         // 选区操作条（AI 搜索 / 复制 / 翻译 / 贴图）
+    pendingSelection: null   // 操作条对应的选区 { text, rect }
   };
 
   function sendMessage(message) {
@@ -51,7 +53,7 @@
         if (parent.isContentEditable || parent.closest('[contenteditable="true"]')) {
           return NodeFilter.FILTER_REJECT;
         }
-        if (node.nodeValue && node.nodeValue.includes('ai-translate-ignore')) {
+        if (parent.closest('.ai-translate-ignore')) {
           return NodeFilter.FILTER_REJECT;
         }
         const style = window.getComputedStyle(parent);
@@ -181,20 +183,21 @@
     });
   }
 
-  function createBubble(rect) {
+  function createBubble(rect, options = {}) {
+    const { title = 'AI 翻译', loadingText = '翻译中…', text = null, pinned: startPinned = false } = options;
     closeBubble();
     const bubble = document.createElement('div');
     bubble.id = 'ai-translate-bubble';
     bubble.className = 'ai-translate-ignore ai-bubble';
     bubble.innerHTML = `
       <div class="ai-bubble-head">
-        <span class="ai-bubble-title">AI 翻译</span>
+        <span class="ai-bubble-title">${escapeHtml(title)}</span>
         <div class="ai-bubble-tools">
           <button class="ai-bubble-pin" title="贴图固定（可拖动）">📌</button>
           <button class="ai-bubble-close" title="关闭">×</button>
         </div>
       </div>
-      <div class="ai-bubble-body"><span class="ai-bubble-loading">翻译中…</span></div>
+      <div class="ai-bubble-body">${text == null ? `<span class="ai-bubble-loading">${escapeHtml(loadingText)}</span>` : ''}</div>
       <div class="ai-bubble-foot">
         <button class="ai-bubble-copy">复制</button>
         <button class="ai-bubble-retry">重试</button>
@@ -205,6 +208,7 @@
     bubble.style.left = `${Math.max(8, x)}px`;
     bubble.style.top = `${y}px`;
     document.body.appendChild(bubble);
+    if (text != null) bubble.querySelector('.ai-bubble-body').textContent = text;
 
     const pinBtn = bubble.querySelector('.ai-bubble-pin');
     const closeBtn = bubble.querySelector('.ai-bubble-close');
@@ -248,7 +252,7 @@
         state.bubble = null;
       }
       makeDraggable(bubble, bubble);
-      showToast('已贴图固定，可拖动贴图、滚轮调透明度、右键编辑', 'success');
+      showToast('已贴图，可拖动、滚轮调透明度、右键编辑/另存为', 'success');
     }
 
     function unpinBubble() {
@@ -287,13 +291,16 @@
       if (state.lastSelection) doSelectionTranslate(state.lastSelection);
     };
     state.bubble = bubble;
+    if (startPinned) pinBubble();
     return bubble;
   }
 
   async function doSelectionTranslate(text) {
     if (!text || text.length > 1500) return;
     state.lastSelection = text;
-    const bubble = createBubble(state.lastRect || { left: 100, bottom: 100, width: 100 });
+    closeSelectBar();
+    const bubble = createBubble(state.lastRect || { left: 100, bottom: 100, width: 100 }, { title: 'AI 翻译', loadingText: '翻译中…' });
+    bubble._selectionText = text;
     const body = bubble.querySelector('.ai-bubble-body');
     body.innerHTML = '<span class="ai-bubble-loading">翻译中…</span>';
 
@@ -306,19 +313,148 @@
     }
   }
 
-  function onMouseUp(event) {
-    const selection = window.getSelection();
-    if (!selection || selection.isCollapsed) return;
-    const text = selection.toString().trim();
-    if (!isTranslatableText(text) || text.length > 1500) return;
-    if (event.target?.closest?.('.ai-translate-ignore')) return;
+  async function doSelectionSearch(text) {
+    if (!text || text.length > 1500) return;
+    state.lastSelection = text;
+    closeSelectBar();
+    const bubble = createBubble(state.lastRect || { left: 100, bottom: 100, width: 100 }, { title: 'AI 搜索', loadingText: '搜索中…' });
+    bubble._selectionText = text;
+    const body = bubble.querySelector('.ai-bubble-body');
+    body.innerHTML = '<span class="ai-bubble-loading">搜索中…</span>';
 
-    try {
-      state.lastRect = selection.getRangeAt(0).getBoundingClientRect();
-    } catch {
-      state.lastRect = { left: 100, bottom: 100, width: 100 };
+    const response = await sendMessage({ type: 'search', text });
+    if (!bubble.isConnected) return;
+    if (response.ok) {
+      body.textContent = response.text;
+    } else {
+      body.innerHTML = `<span class="ai-bubble-error">搜索失败：${escapeHtml(response.error)}</span>`;
     }
-    doSelectionTranslate(text);
+  }
+
+  /* ---------------- 选区操作条：AI 搜索 / 复制 / 翻译 / 贴图 ---------------- */
+
+  const SELECT_ICONS = {
+    search: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',
+    translate: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h9M8.5 3v2M6 5c.8 3.2 2.7 5.6 5 7M11 5c-.8 3.2-2.7 5.6-5 7"/><path d="M13 20l3.5-8 3.5 8M14.2 17.5h4.6"/></svg>',
+    sticker: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1.5 6 3.5 3.5V15H7v-2.5L10.5 9z"/></svg>'
+  };
+
+  const SELECT_ACTIONS = [
+    { id: 'search', label: 'AI 搜索', title: '用 AI 搜索并解释选中内容' },
+    { id: 'copy', label: '复制', title: '复制选中文字（不消耗 Token）' },
+    { id: 'translate', label: '翻译', title: '翻译选中文字' },
+    { id: 'sticker', label: '贴图', title: '直接贴图为便签（不消耗 Token，可另存为）' }
+  ];
+
+  function closeSelectBar() {
+    if (state.selectBar) {
+      state.selectBar.remove();
+      state.selectBar = null;
+    }
+  }
+
+  function showSelectBar(text, rect) {
+    closeSelectBar();
+    state.pendingSelection = { text, rect: { ...rect } };
+    const bar = document.createElement('div');
+    bar.id = 'ai-select-bar';
+    bar.className = 'ai-translate-ignore ai-select-bar';
+    bar.innerHTML = SELECT_ACTIONS.map(
+      (a) => `<button class="ai-select-act" data-action="${a.id}" title="${a.title}">${SELECT_ICONS[a.id]}<span>${a.label}</span></button>`
+    ).join('');
+    document.body.appendChild(bar);
+
+    // 定位在选区上方，空间不足时放到下方，并保证不超出视口
+    const bw = bar.offsetWidth;
+    const bh = bar.offsetHeight;
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    let left = rect.left + rect.width / 2 - bw / 2;
+    left = Math.max(8, Math.min(left, vw - bw - 8));
+    let top = rect.top - bh - 10;
+    if (top < 8) top = Math.min(vh - bh - 8, rect.bottom + 10);
+    bar.style.left = `${left}px`;
+    bar.style.top = `${Math.max(8, top)}px`;
+
+    state.selectBar = bar;
+    bar.querySelectorAll('.ai-select-act').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const pending = state.pendingSelection;
+        closeSelectBar();
+        if (!pending) return;
+        if (action === 'copy') copySelectedText(pending.text);
+        else if (action === 'translate') doSelectionTranslate(pending.text);
+        else if (action === 'search') doSelectionSearch(pending.text);
+        else if (action === 'sticker') pinSelectionText(pending.text);
+      });
+    });
+  }
+
+  async function copySelectedText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('已复制选中文字', 'success');
+    } catch {
+      // 某些页面无剪贴板权限时退回到 execCommand
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        showToast(ok ? '已复制选中文字' : '复制失败', ok ? 'success' : 'error');
+      } catch {
+        showToast('复制失败', 'error');
+      }
+    }
+  }
+
+  /** 直接把选中文字贴成便签（不调用 AI，不消耗 Token）；若已有同文本气泡则直接固定该气泡 */
+  function pinSelectionText(text) {
+    if (!text) return;
+    closeSelectBar();
+    const existing = state.bubble;
+    if (existing && existing.isConnected && existing._selectionText === text && !existing.classList.contains('pinned')) {
+      existing._pinBubble?.();
+      return;
+    }
+    const rect = state.lastRect || { left: 100, top: 80, bottom: 100, width: 100 };
+    const bubble = createBubble(rect, { title: '贴图', text, pinned: true });
+    bubble._selectionText = text;
+  }
+
+  function onMouseUp(event) {
+    if (event.button === 2) return;
+    const target = event.target;
+    if (target?.closest?.('#ai-select-bar, .ai-bubble, #ai-edit-menu, #ai-translate-panel')) return;
+    if (target?.closest?.('.ai-translate-ignore')) return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed) {
+      closeSelectBar();
+      return;
+    }
+    const text = selection.toString().trim();
+    if (!isTranslatableText(text) || text.length > 1500) {
+      closeSelectBar();
+      return;
+    }
+
+    let rect;
+    try {
+      rect = selection.getRangeAt(0).getBoundingClientRect();
+    } catch {
+      rect = { left: 100, top: 80, bottom: 100, width: 100 };
+    }
+    state.lastRect = rect;
+    // 先展示操作条，由用户选择动作，避免划词就调用 AI 浪费 Token
+    showSelectBar(text, rect);
   }
 
   /* ---------------- 网页总结 ---------------- */
@@ -570,6 +706,10 @@
 
   /** 将贴图（标题 + 译文 + 标注）合成 PNG 并下载 */
   async function saveBubbleAsPng(bubble) {
+    if (!bubble.classList.contains('pinned')) {
+      showToast('仅贴图支持另存为', 'warn');
+      return { ok: false, error: '仅贴图支持另存为' };
+    }
     const body = bubble.querySelector('.ai-bubble-body');
     const text = body.innerText.trim();
     const canvas = bubble.querySelector('.ai-bubble-canvas');
@@ -655,7 +795,7 @@
         <button class="ai-edit-act" data-act="undo">↩ 撤销</button>
         <button class="ai-edit-act" data-act="clear">🗑 清空标注</button>
         <button class="ai-edit-act" data-act="text">✎ 编辑文字</button>
-        <button class="ai-edit-act" data-act="save">💾 另存为</button>
+        ${bubble.classList.contains('pinned') ? '<button class="ai-edit-act" data-act="save">💾 另存为</button>' : ''}
         ${bubble.classList.contains('pinned') ? `
         <button class="ai-edit-act" data-act="unpin">📌 取消贴图</button>
         <button class="ai-edit-act danger" data-act="close">✕ 关闭贴图</button>` : ''}
@@ -679,10 +819,11 @@
       closeEditMenu();
       showToast('可直接修改译文文字，点击空白处结束', 'success');
     };
-    menu.querySelector('[data-act="save"]').onclick = () => {
+    // 只有贴图（已固定）才允许另存为
+    menu.querySelector('[data-act="save"]')?.addEventListener('click', () => {
       saveBubbleAsPng(bubble);
       closeEditMenu();
-    };
+    });
     menu.querySelector('[data-act="unpin"]')?.addEventListener('click', () => {
       bubble._unpinBubble?.();
       exitEditMode();
@@ -706,6 +847,7 @@
   });
 
   document.addEventListener('mousedown', (e) => {
+    if (state.selectBar && !e.target.closest?.('#ai-select-bar')) closeSelectBar();
     if (state.editMenu && !e.target.closest?.('#ai-edit-menu') && !e.target.closest?.('.ai-bubble')) {
       exitEditMode();
     }
@@ -760,6 +902,15 @@
   document.addEventListener('mouseup', (event) => {
     setTimeout(() => onMouseUp(event), 10);
   });
+  document.addEventListener('scroll', closeSelectBar, true);
+  window.addEventListener('resize', closeSelectBar);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSelectBar();
+  });
 
-  window.__aiTranslator = { translatePage, restorePage, summarizePage, doSelectionTranslate, saveBubbleAsPng };
+  window.__aiTranslator = {
+    translatePage, restorePage, summarizePage,
+    doSelectionTranslate, doSelectionSearch, pinSelectionText, copySelectedText,
+    saveBubbleAsPng
+  };
 })();

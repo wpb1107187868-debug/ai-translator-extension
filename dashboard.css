@@ -93,6 +93,7 @@ body {
 .type-translate { background: #eef0ff; color: #5b6cff; }
 .type-batch { background: #eaf7ef; color: #169050; }
 .type-summarize { background: #fff3e6; color: #c47a1a; }
+.type-search { background: #f0edff; color: #7a4fd6; }
 .history-lang { font-size: 11px; color: #7b8199; }
 .history-time { font-size: 11px; color: #a2a8ba; margin-left: auto; }
 .history-token { font-size: 11px; color: #9a7bd0; }

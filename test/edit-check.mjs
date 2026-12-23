@@ -39,6 +39,8 @@ await page.evaluate(() => {
   const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
   document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
 });
+await page.waitForSelector('#ai-select-bar');
+await page.click('#ai-select-bar [data-action="translate"]');
 await page.waitForFunction(() => {
   const b = document.getElementById('ai-translate-bubble');
   return b && !b.textContent.includes('翻译中');

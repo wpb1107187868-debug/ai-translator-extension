@@ -1,7 +1,7 @@
 /** 真实 API 集成测试：通过环境变量 AI_API_KEY 等提供配置 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chatCompletion, translateBatch, translateText, summarize, testConnection } from '../lib/api.js';
+import { chatCompletion, translateBatch, translateText, summarize, searchEx, testConnection } from '../lib/api.js';
 import { config, hasLiveConfig } from './config.mjs';
 
 const liveTest = hasLiveConfig ? test : test.skip;
@@ -53,4 +53,12 @@ liveTest('网页总结返回要点', async () => {
   assert.ok(result.length > 20);
   assert.ok(/[\u4e00-\u9fff]/.test(result), `总结应为中文: ${result}`);
   console.log('  总结结果:', result.slice(0, 160));
+});
+
+liveTest('AI 搜索围绕选中文字给出解答', async () => {
+  const result = await searchEx(config, '光合作用');
+  assert.ok(result.text.length > 10);
+  assert.ok(/[\u4e00-\u9fff]/.test(result.text), `解答应为中文: ${result.text}`);
+  assert.ok(result.usage && typeof result.usage.totalTokens === 'number');
+  console.log('  搜索结果:', result.text.slice(0, 160));
 });

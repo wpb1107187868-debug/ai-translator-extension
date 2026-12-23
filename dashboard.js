@@ -80,7 +80,7 @@ $('btn-test').addEventListener('click', async () => {
 });
 
 /* ---------- 历史记录 ---------- */
-const TYPE_LABEL = { translate: '划词翻译', batch: '全页翻译', summarize: '网页总结' };
+const TYPE_LABEL = { translate: '划词翻译', batch: '全页翻译', summarize: '网页总结', search: 'AI 搜索' };
 const LANG_LABEL = { auto: '自动', zh: '中文', en: '英文' };
 
 function escapeHtml(str) {

@@ -8,6 +8,7 @@ import {
   resolveLanguages,
   buildTranslateMessages,
   buildSummaryMessages,
+  buildSearchMessages,
   parseStringArray,
   chunkArray
 } from '../lib/core.js';
@@ -40,6 +41,15 @@ test('buildTranslateMessages 要求等长 JSON 数组', () => {
 test('buildSummaryMessages 截断长文本', () => {
   const messages = buildSummaryMessages('x'.repeat(20000), 'zh');
   assert.equal(messages[1].content.length, 15000);
+});
+
+test('buildSearchMessages 构造搜索消息并截断文本', () => {
+  const messages = buildSearchMessages('x'.repeat(6000));
+  assert.equal(messages.length, 2);
+  assert.equal(messages[0].role, 'system');
+  assert.match(messages[0].content, /搜索助手/);
+  assert.equal(messages[1].role, 'user');
+  assert.equal(messages[1].content.length, 4000);
 });
 
 test('parseStringArray 支持纯 JSON / 代码块 / 夹带文字 / 逐行', () => {

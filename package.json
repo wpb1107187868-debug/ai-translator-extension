@@ -4,7 +4,7 @@
   },
   "type": "module",
   "scripts": {
-    "test": "node --test test/core.test.mjs test/history.test.mjs test/api.test.mjs test/browser.test.mjs && node test/pin-check.mjs && node test/opacity-check.mjs && node test/edit-check.mjs && node test/save-check.mjs",
+    "test": "node --test test/core.test.mjs test/history.test.mjs test/api.test.mjs test/browser.test.mjs && node test/select-bar-check.mjs && node test/pin-check.mjs && node test/opacity-check.mjs && node test/edit-check.mjs && node test/save-check.mjs",
     "test:unit": "node --test test/core.test.mjs test/history.test.mjs",
     "test:api": "node --test test/api.test.mjs",
     "test:browser": "node --test test/browser.test.mjs"

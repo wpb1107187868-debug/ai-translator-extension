@@ -161,6 +161,45 @@
 .ai-bubble.editing .ai-bubble-canvas { pointer-events: auto; cursor: crosshair; }
 .ai-bubble.editing .ai-bubble-body { user-select: none; }
 
+/* 选区操作条：AI 搜索 / 复制 / 翻译 / 贴图 */
+#ai-select-bar {
+  position: fixed;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  background: #fff;
+  border: 1px solid #e6e8ef;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(20, 24, 45, 0.22);
+  font: 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #1f2330;
+  user-select: none;
+  white-space: nowrap;
+  animation: ai-pop 0.14s ease-out;
+}
+.ai-select-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: #333a55;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.ai-select-act svg { flex: none; }
+.ai-select-act:hover { background: #eef0ff; color: #4a56e0; }
+.ai-select-act[data-action="translate"] { color: #4a56e0; }
+.ai-select-act[data-action="translate"]:hover { background: linear-gradient(135deg, #5b6cff, #8a5bff); color: #fff; }
+.ai-select-act[data-action="sticker"]:hover { background: #fff3e6; color: #c47a1a; }
+
 /* 贴图右键编辑菜单 */
 #ai-edit-menu {
   position: fixed;

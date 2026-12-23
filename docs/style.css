@@ -170,7 +170,7 @@ img, svg { display: block; }
 
 /* ---------- 贴图工作台 ---------- */
 .sticker { background: var(--bg-soft); }
-.sticker-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.sticker-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .sticker-card {
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
   padding: 26px 22px; box-shadow: 0 4px 18px rgba(40,46,90,.05);

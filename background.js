@@ -7,6 +7,7 @@ import {
   translateBatchEx,
   translateTextEx,
   summarizeEx,
+  searchEx,
   testConnection
 } from './lib/api.js';
 import { createHistoryStore } from './lib/history.js';
@@ -102,6 +103,16 @@ async function handleMessage(message, sender) {
         original: message.text.slice(0, 4000), translated: result.text
       });
       return { ok: true, text: result.text, source: result.source, target: result.target, usage: result.usage };
+    }
+
+    case 'search': {
+      const result = await searchEx(config, message.text);
+      await historyStore.add({
+        type: 'search', model: config.model,
+        source: 'auto', target: 'auto', usage: result.usage,
+        original: message.text, translated: result.text
+      });
+      return { ok: true, text: result.text, usage: result.usage };
     }
 
     case 'getHistory':

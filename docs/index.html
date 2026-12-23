@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="一款简洁强大的 Chrome AI 翻译插件，支持全页面翻译、划词翻译、贴图固定与编辑、网页总结，兼容 OpenAI 协议，中英互译自然流畅。" />
+  <meta name="description" content="一款简洁强大的 Chrome AI 翻译插件，支持全页面翻译、选区操作条（AI 搜索/复制/翻译/贴图）、贴图固定与编辑、网页总结，兼容 OpenAI 协议，中英互译自然流畅。" />
   <title>译见 · AI 翻译助手 — 让阅读无障碍</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -38,8 +38,8 @@
         <span class="eyebrow">✨ 你的浏览器随身翻译官</span>
         <h1>读懂世界，<br /><span class="gradient-text">只需一次点击</span></h1>
         <p class="hero-desc">
-          译见是一款轻量的 Chrome AI 翻译插件。全页面翻译、划词即译、贴图固定与标注、智能网页总结，
-          中英互译自然流畅。配置了你自己的 AI 密钥，让每一次阅读都畅通无阻。
+          译见是一款轻量的 Chrome AI 翻译插件。全页面翻译、选区操作条（AI 搜索 / 复制 / 翻译 / 贴图）、
+          贴图固定与标注、智能网页总结，中英互译自然流畅。配置了你自己的 AI 密钥，让每一次阅读都畅通无阻。
         </p>
         <div class="hero-actions">
           <a href="https://github.com/wpb1107187868-debug/ai-translator-extension/archive/refs/heads/main.zip" download="ai-translator-extension.zip" class="btn btn-primary">
@@ -75,10 +75,10 @@
             <div class="mock-popup-row"><span class="mock-icon">🌐</span><div><strong>翻译本页</strong><small>整页中英互译</small></div></div>
             <div class="mock-popup-row"><span class="mock-icon">📝</span><div><strong>总结网页</strong><small>提炼正文要点</small></div></div>
             <div class="mock-popup-row"><span class="mock-icon">📊</span><div><strong>管理面板</strong><small>历史与 Token 统计</small></div></div>
-            <div class="mock-bubble">📌 选中即译 · 贴图固定 · 右键标注</div>
+            <div class="mock-bubble">选区操作条：AI 搜索 · 复制 · 翻译 · 贴图</div>
           </div>
         </div>
-        <div class="float-badge badge-1">划词即译 ⚡</div>
+        <div class="float-badge badge-1">选区操作条 ⚡</div>
         <div class="float-badge badge-2">📌 贴图标注</div>
       </div>
     </div>
@@ -113,12 +113,12 @@
           <div class="feature-icon icon-purple">
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7V5a2 2 0 012-2h2M16 3h2a2 2 0 012 2v2M20 17v2a2 2 0 01-2 2h-2M8 21H6a2 2 0 01-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="9" width="10" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </div>
-          <h3>划词翻译与贴图</h3>
-          <p>选中任意文字，浮动气泡即时显示译文。点一下 📌 就能只把译文贴在页面上，滚轮调透明度、右键标注，不打断阅读节奏。</p>
+          <h3>划词操作条与贴图</h3>
+          <p>选中任意文字，先弹出四合一操作条：AI 搜索、复制、翻译、贴图。复制与贴图不调用 AI、不消耗 Token；需要翻译或搜索时才请求模型，译文点 📌 即可贴到页面上，只显示译文内容。</p>
           <ul class="feature-list">
-            <li>选中即译，浮动气泡随叫随走</li>
-            <li>贴图只显示译文，可拖动、滚轮调透明度</li>
-            <li>右键标注与另存为 PNG，菜单不遮挡</li>
+            <li>选区操作条：AI 搜索 / 复制 / 翻译 / 贴图一步直达</li>
+            <li>复制、贴图零 Token 消耗，避免划词就调用 AI</li>
+            <li>贴图可拖动、滚轮调透明度、右键标注与另存为 PNG</li>
           </ul>
         </article>
 
@@ -143,14 +143,19 @@
     <div class="container">
       <div class="section-head reveal">
         <span class="eyebrow">贴图工作台</span>
-        <h2>把译文贴在页面上，随手标注</h2>
-        <p>不只是翻译，更是你的阅读批注工具。</p>
+        <h2>从选区操作条开始，随手贴图标注</h2>
+        <p>不只是翻译，更是阅读批注工具：搜索、复制、翻译、贴图按需选择，不浪费 Token。</p>
       </div>
       <div class="sticker-grid">
         <div class="sticker-card reveal">
+          <div class="sticker-icon">🧰</div>
+          <h3>四合一选区操作条</h3>
+          <p>选中文字立即弹出操作条：AI 搜索、复制、翻译、贴图。按需选择，不再「一选就译」，关闭或点击空白处即可收起。</p>
+        </div>
+        <div class="sticker-card reveal">
           <div class="sticker-icon">📌</div>
           <h3>贴图固定与拖动</h3>
-          <p>点击气泡右上角图钉，把译文固定在页面任意位置，滚动页面不消失，可同时贴多张对照阅读。</p>
+          <p>在操作条点「贴图」可直接把选中文字固定为便签；译文气泡点右上角图钉也能固定译文。贴图只显示内容，滚动页面不消失，可同时贴多张对照阅读。</p>
         </div>
         <div class="sticker-card reveal">
           <div class="sticker-icon">🎚️</div>
@@ -164,8 +169,13 @@
         </div>
         <div class="sticker-card reveal">
           <div class="sticker-icon">💾</div>
-          <h3>另存为 PNG</h3>
-          <p>把译文和标注一键合成高清图片保存，方便整理笔记、分享给朋友或留作学习资料。</p>
+          <h3>另存为 PNG（仅贴图）</h3>
+          <p>只有已固定的贴图才在右键菜单提供「另存为」，把内容与标注一键合成高清图片；未贴图的临时气泡不提供该入口。</p>
+        </div>
+        <div class="sticker-card reveal">
+          <div class="sticker-icon">🔋</div>
+          <h3>避免 Token 浪费</h3>
+          <p>复制与贴图都不调用 AI，0 Token 消耗；只有「翻译」和「AI 搜索」才请求模型。已有同文本的译文或搜索结果时，再点贴图会直接复用，不重复请求。</p>
         </div>
       </div>
     </div>
@@ -272,8 +282,12 @@
           <p>插件基于 Chrome 扩展 Manifest V3 开发，适用于 Chrome 及 Chromium 内核浏览器（如 Edge）。任何兼容 OpenAI Chat Completions 协议的模型均可使用。</p>
         </details>
         <details class="faq-item reveal">
+          <summary>选中文字后为什么没有直接翻译？<span class="plus"></span></summary>
+          <p>为了避免 Token 浪费，选中文字后只会弹出操作条，由你决定要做什么：点「复制」复制原文、点「贴图」直接固定便签，这两种操作都不会调用 AI；只有点「翻译」或「AI 搜索」时才会请求模型。另外，只有贴图（已固定的便签/译文）才支持右键「另存为」PNG。</p>
+        </details>
+        <details class="faq-item reveal">
           <summary>贴图功能怎么使用？<span class="plus"></span></summary>
-          <p>划词翻译后，点击气泡右上角的 📌 即可固定贴图，此时只显示译文内容；用鼠标滚轮调整透明度，直接拖动贴图移动位置；右击贴图可进行荧光标记、下划线、马赛克等标注（选好工具后菜单自动隐藏，再次右击重新唤出），也可另存为 PNG、取消贴图或关闭贴图。</p>
+          <p>方式一：选中文字后在操作条点「贴图」，直接把原文固定为便签；方式二：选中文字点「翻译」，在译文气泡右上角点 📌 固定译文。固定后只显示内容，可拖动、滚轮调透明度；右击贴图可进行荧光标记、下划线、马赛克等标注（选好工具后菜单自动隐藏，再次右击重新唤出），也可另存为 PNG、取消贴图或关闭贴图。</p>
         </details>
       </div>
     </div>

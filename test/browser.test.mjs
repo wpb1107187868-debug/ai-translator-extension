@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import http from 'node:http';
 import puppeteer from 'puppeteer-core';
-import { translateBatchEx, translateTextEx, summarizeEx, testConnection } from '../lib/api.js';
+import { translateBatchEx, translateTextEx, summarizeEx, searchEx, testConnection } from '../lib/api.js';
 import { createHistoryStore } from '../lib/history.js';
 import { config as testConfig, hasLiveConfig } from './config.mjs';
 
@@ -70,6 +70,11 @@ async function handleMessage(msg) {
       const r = await summarizeEx(runtimeConfig, msg.text, msg.sourceLang || runtimeConfig.sourceLang, msg.targetLang || runtimeConfig.targetLang);
       await historyStore.add({ type: 'summarize', model: runtimeConfig.model, source: r.source, target: r.target, usage: r.usage, original: msg.text.slice(0, 4000), translated: r.text });
       return { ok: true, text: r.text, source: r.source, target: r.target, usage: r.usage };
+    }
+    case 'search': {
+      const r = await searchEx(runtimeConfig, msg.text);
+      await historyStore.add({ type: 'search', model: runtimeConfig.model, source: r.source, target: r.target, usage: r.usage, original: msg.text, translated: r.text });
+      return { ok: true, text: r.text, usage: r.usage };
     }
     case 'getHistory': return { ok: true, history: await historyStore.list({ limit: msg.limit || 100, type: msg.historyType }) };
     case 'getStats': return { ok: true, stats: await historyStore.stats() };
@@ -178,7 +183,7 @@ browserTest('浏览器端到端：真实 Chrome 中验证插件全部功能', as
     assert.equal(title, 'Artificial intelligence is transforming our world');
   });
 
-  await t.test('划词翻译：选中文字后浮动气泡显示译文', async () => {
+  await t.test('划词操作条与划词翻译：操作条 → 翻译 → 气泡显示译文', async () => {
     await page.evaluate(() => {
       const el = document.getElementById('p1');
       const range = document.createRange();
@@ -188,6 +193,10 @@ browserTest('浏览器端到端：真实 Chrome 中验证插件全部功能', as
       sel.addRange(range);
       document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     });
+    await page.waitForSelector('#ai-select-bar', { timeout: 5000 });
+    const actions = await page.$$eval('#ai-select-bar .ai-select-act', (els) => els.map((e) => e.dataset.action));
+    assert.deepEqual(actions, ['search', 'copy', 'translate', 'sticker'], '选区操作条应包含 AI 搜索/复制/翻译/贴图');
+    await page.click('#ai-select-bar [data-action="translate"]');
     await page.waitForFunction(
       () => {
         const bubble = document.getElementById('ai-translate-bubble');
