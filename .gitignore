@@ -6,3 +6,5 @@ cft.json
 
 # 敏感测试配置（含真实 API Key）
 test/test-config.json
+
+test/.downloads/

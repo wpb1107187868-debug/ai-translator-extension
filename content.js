@@ -13,7 +13,10 @@
     translated: false,
     bubble: null,
     pinnedBubbles: [],       // 已粘贴固定的译文气泡
-    panel: null
+    panel: null,
+    editMenu: null,          // 右键编辑菜单
+    editBubble: null,        // 当前正在编辑的气泡
+    editTool: null           // 当前编辑工具
   };
 
   function sendMessage(message) {
@@ -212,11 +215,25 @@
     }
 
     let pinned = false;
+    let opacity = 1;
+
+    // 固定贴图后用鼠标滚轮调整透明度，同时阻止页面跟着滚动
+    bubble.addEventListener('wheel', (e) => {
+      if (!pinned) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const step = e.deltaY < 0 ? 0.1 : -0.1;
+      opacity = Math.round(Math.min(1, Math.max(0.2, opacity + step)) * 10) / 10;
+      bubble.style.opacity = String(opacity);
+      bubble.dataset.opacity = String(opacity);
+      showToast(`贴图透明度 ${Math.round(opacity * 100)}%`);
+    }, { passive: false });
+
     pinBtn.onclick = () => {
       pinned = !pinned;
       bubble.classList.toggle('pinned', pinned);
       pinBtn.classList.toggle('pinned-active', pinned);
-      pinBtn.title = pinned ? '取消贴图固定' : '贴图固定（可拖动）';
+      pinBtn.title = pinned ? '取消贴图固定' : '贴图固定（可拖动、滚轮调透明度）';
       if (pinned) {
         // 转为固定贴图：浮于页面上方，不随新划词消失，可拖动
         bubble.style.position = 'fixed';
@@ -229,11 +246,14 @@
           state.bubble = null;
         }
         makeDraggable(bubble, head);
-        showToast('已贴图固定，可拖动标题栏调整位置', 'success');
+        showToast('已贴图固定，可拖动标题栏、滚轮调透明度', 'success');
       } else {
         bubble.style.position = 'absolute';
         bubble.style.left = `${parseFloat(bubble.style.left) + window.scrollX}px`;
         bubble.style.top = `${parseFloat(bubble.style.top) + window.scrollY}px`;
+        opacity = 1;
+        bubble.style.opacity = '1';
+        delete bubble.dataset.opacity;
         state.pinnedBubbles = state.pinnedBubbles.filter((b) => b !== bubble);
         closeBubble(); // 关闭可能存在的临时气泡，避免重叠遮挡
         bubble.id = 'ai-translate-bubble';
@@ -358,6 +378,319 @@
     return { ok: false, error: response.error };
   }
 
+  /* ---------------- 贴图右键编辑 ---------------- */
+
+  const EDIT_TOOLS = [
+    { id: 'highlight', label: '🖍 荧光标记', desc: '半透明高亮' },
+    { id: 'underline', label: '✏️ 下划线', desc: '标记重点' },
+    { id: 'mosaic', label: '▦ 马赛克', desc: '遮挡内容' },
+    { id: 'pen', label: '🖊 自由画笔', desc: '随手涂画' },
+    { id: 'eraser', label: '🧽 橡皮擦', desc: '擦除标注' }
+  ];
+
+  function closeEditMenu() {
+    if (state.editMenu) {
+      state.editMenu.remove();
+      state.editMenu = null;
+    }
+  }
+
+  function setEditTool(bubble, toolId) {
+    state.editTool = toolId;
+    state.editBubble = bubble;
+    bubble.classList.add('editing');
+    bubble.querySelectorAll('.ai-edit-tool-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tool === toolId);
+    });
+  }
+
+  function exitEditMode() {
+    if (state.editBubble) {
+      state.editBubble.classList.remove('editing');
+      state.editBubble = null;
+    }
+    state.editTool = null;
+    closeEditMenu();
+  }
+
+  /** 获取或创建贴图上的标注画布 */
+  function ensureCanvas(bubble) {
+    let canvas = bubble.querySelector('.ai-bubble-canvas');
+    if (canvas) return canvas;
+    const body = bubble.querySelector('.ai-bubble-body');
+    canvas = document.createElement('canvas');
+    canvas.className = 'ai-bubble-canvas ai-translate-ignore';
+    body.appendChild(canvas);
+
+    const resize = () => {
+      const rect = body.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      const snapshot = canvas.width ? canvas.toDataURL() : null;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      if (snapshot) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = snapshot;
+      }
+    };
+    resize();
+    bubble._resizeCanvas = resize;
+    // 保存撤销快照
+    bubble._undoStack = [];
+    return canvas;
+  }
+
+  function pushUndo(bubble) {
+    const canvas = ensureCanvas(bubble);
+    bubble._undoStack = bubble._undoStack || [];
+    bubble._undoStack.push(canvas.toDataURL());
+    if (bubble._undoStack.length > 20) bubble._undoStack.shift();
+  }
+
+  function undoEdit(bubble) {
+    const stack = bubble._undoStack || [];
+    if (!stack.length) {
+      showToast('没有可撤销的操作', 'warn');
+      return;
+    }
+    const canvas = ensureCanvas(bubble);
+    const ctx = canvas.getContext('2d');
+    const data = stack.pop();
+    const img = new Image();
+    img.onload = () => {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    };
+    img.src = data;
+  }
+
+  function clearEdit(bubble) {
+    pushUndo(bubble);
+    const canvas = ensureCanvas(bubble);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    showToast('已清空标注', 'success');
+  }
+
+  function drawToolSegment(ctx, tool, x1, y1, x2, y2) {
+    ctx.save();
+    if (tool === 'highlight') {
+      ctx.strokeStyle = 'rgba(255, 220, 60, 0.45)';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    } else if (tool === 'underline') {
+      ctx.strokeStyle = '#e04444';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1 + 7); ctx.lineTo(x2, y2 + 7); ctx.stroke();
+    } else if (tool === 'pen') {
+      ctx.strokeStyle = '#2f6bff';
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    } else if (tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = 20;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    } else if (tool === 'mosaic') {
+      // 沿拖动轨迹绘制马赛克色块，遮挡文字
+      const cell = 8;
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      for (let gx = Math.floor(minX / cell) * cell; gx <= maxX + cell; gx += cell) {
+        for (let gy = Math.floor(minY / cell) * cell; gy <= maxY + cell; gy += cell) {
+          const shade = 120 + Math.floor(Math.random() * 90);
+          ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+          ctx.fillRect(gx, gy, cell, cell);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function bindCanvasDrawing(bubble, canvas) {
+    if (canvas._drawBound) return;
+    canvas._drawBound = true;
+    let drawing = false;
+    let lastX = 0, lastY = 0;
+
+    const pos = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    };
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0 || !state.editTool || state.editBubble !== bubble) return;
+      e.preventDefault();
+      e.stopPropagation();
+      pushUndo(bubble);
+      drawing = true;
+      const p = pos(e);
+      lastX = p.x; lastY = p.y;
+      drawToolSegment(canvas.getContext('2d'), state.editTool, p.x, p.y, p.x + 0.1, p.y + 0.1);
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!drawing) return;
+      const p = pos(e);
+      drawToolSegment(canvas.getContext('2d'), state.editTool, lastX, lastY, p.x, p.y);
+      lastX = p.x; lastY = p.y;
+    });
+
+    document.addEventListener('mouseup', () => { drawing = false; });
+  }
+
+  /** 将贴图（标题 + 译文 + 标注）合成 PNG 并下载 */
+  async function saveBubbleAsPng(bubble) {
+    const body = bubble.querySelector('.ai-bubble-body');
+    const text = body.innerText.trim();
+    const canvas = bubble.querySelector('.ai-bubble-canvas');
+    const dpr = 2;
+    const pad = 20;
+    const headH = 44;
+    const width = Math.max(300, Math.ceil(bubble.getBoundingClientRect().width));
+    const lineH = 24;
+    const lines = text.split('\n').flatMap((line) => wrapText(line, width - pad * 2));
+    const bodyH = Math.max(80, lines.length * lineH + pad * 2);
+    const height = headH + bodyH;
+
+    const out = document.createElement('canvas');
+    out.width = width * dpr;
+    out.height = height * dpr;
+    const ctx = out.getContext('2d');
+    ctx.scale(dpr, dpr);
+
+    // 背景
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    // 标题栏
+    const grad = ctx.createLinearGradient(0, 0, width, headH);
+    grad.addColorStop(0, '#5b6cff');
+    grad.addColorStop(1, '#8a5bff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, headH);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText('AI 翻译 · 译见', pad, 28);
+
+    // 译文文字
+    ctx.fillStyle = '#1f2330';
+    ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    lines.forEach((line, i) => ctx.fillText(line, pad, headH + pad + 16 + i * lineH));
+
+    // 叠加标注画布
+    if (canvas && canvas.width) {
+      ctx.drawImage(canvas, 0, headH, width, bodyH);
+    }
+
+    const link = document.createElement('a');
+    link.download = `ai-translate-${Date.now()}.png`;
+    link.href = out.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    showToast('已另存为 PNG 图片', 'success');
+    return { ok: true, width: out.width, height: out.height };
+  }
+
+  function wrapText(text, maxWidth) {
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    const out = [];
+    let line = '';
+    for (const ch of text) {
+      if (ctx.measureText(line + ch).width > maxWidth && line) {
+        out.push(line);
+        line = ch;
+      } else {
+        line += ch;
+      }
+    }
+    if (line) out.push(line);
+    return out.length ? out : [''];
+  }
+
+  function showEditMenu(bubble, x, y) {
+    closeEditMenu();
+    const canvas = ensureCanvas(bubble);
+    bindCanvasDrawing(bubble, canvas);
+
+    const menu = document.createElement('div');
+    menu.id = 'ai-edit-menu';
+    menu.className = 'ai-translate-ignore';
+    menu.innerHTML = `
+      <div class="ai-edit-menu-title">贴图编辑</div>
+      <div class="ai-edit-tools">
+        ${EDIT_TOOLS.map((t) => `<button class="ai-edit-tool-btn" data-tool="${t.id}" title="${t.desc}">${t.label}</button>`).join('')}
+      </div>
+      <div class="ai-edit-actions">
+        <button class="ai-edit-act" data-act="undo">↩ 撤销</button>
+        <button class="ai-edit-act" data-act="clear">🗑 清空标注</button>
+        <button class="ai-edit-act" data-act="text">✎ 编辑文字</button>
+        <button class="ai-edit-act" data-act="save">💾 另存为</button>
+        <button class="ai-edit-act primary" data-act="done">✓ 完成</button>
+      </div>`;
+
+    menu.style.left = `${Math.max(8, Math.min(x, document.documentElement.clientWidth - 270))}px`;
+    menu.style.top = `${Math.max(8, Math.min(y, document.documentElement.clientHeight - 260))}px`;
+    document.body.appendChild(menu);
+    state.editMenu = menu;
+
+    menu.querySelectorAll('.ai-edit-tool-btn').forEach((btn) => {
+      btn.onclick = () => setEditTool(bubble, btn.dataset.tool);
+    });
+    menu.querySelector('[data-act="undo"]').onclick = () => undoEdit(bubble);
+    menu.querySelector('[data-act="clear"]').onclick = () => clearEdit(bubble);
+    menu.querySelector('[data-act="text"]').onclick = () => {
+      const body = bubble.querySelector('.ai-bubble-body');
+      body.contentEditable = 'true';
+      body.focus();
+      closeEditMenu();
+      showToast('可直接修改译文文字，点击空白处结束', 'success');
+    };
+    menu.querySelector('[data-act="save"]').onclick = () => {
+      saveBubbleAsPng(bubble);
+      closeEditMenu();
+    };
+    menu.querySelector('[data-act="done"]').onclick = exitEditMode;
+  }
+
+  document.addEventListener('contextmenu', (e) => {
+    const bubble = e.target.closest?.('.ai-bubble');
+    if (!bubble) {
+      closeEditMenu();
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    showEditMenu(bubble, e.clientX, e.clientY);
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (state.editMenu && !e.target.closest?.('#ai-edit-menu') && !e.target.closest?.('.ai-bubble')) {
+      exitEditMode();
+    }
+    // 结束文字编辑
+    const body = e.target.closest?.('.ai-bubble-body');
+    if (!body && state.editBubble) {
+      const editable = state.editBubble.querySelector('.ai-bubble-body[contenteditable="true"]');
+      if (editable) editable.contentEditable = 'false';
+    }
+  });
+
   /* ---------------- 消息监听 ---------------- */
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -402,5 +735,5 @@
     setTimeout(() => onMouseUp(event), 10);
   });
 
-  window.__aiTranslator = { translatePage, restorePage, summarizePage, doSelectionTranslate };
+  window.__aiTranslator = { translatePage, restorePage, summarizePage, doSelectionTranslate, saveBubbleAsPng };
 })();
