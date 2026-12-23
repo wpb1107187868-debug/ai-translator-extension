@@ -1,0 +1,8 @@
+node_modules/
+.cft/
+chrome-cft.zip
+cft.json
+.workbuddy/
+
+# 敏感测试配置（含真实 API Key）
+test/test-config.json

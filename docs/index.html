@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="一款简洁强大的 Chrome AI 翻译插件，支持全页面翻译、划词翻译与网页总结，兼容 OpenAI 协议，中英互译自然流畅。" />
+  <title>译见 · AI 翻译助手 — 让阅读无障碍</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 导航栏 -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-logo">译</span>
+        <span class="brand-name">译见</span>
+        <span class="brand-tag">AI 翻译助手</span>
+      </a>
+      <nav class="nav-links" id="navLinks">
+        <a href="#features">核心功能</a>
+        <a href="#why">为什么选择</a>
+        <a href="#install">安装步骤</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <a href="#install" class="btn btn-sm nav-cta">免费安装</a>
+      <button class="nav-toggle" id="navToggle" aria-label="打开菜单" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="hero-bg"></div>
+    <div class="container hero-inner">
+      <div class="hero-copy reveal">
+        <span class="eyebrow">✨ 你的浏览器随身翻译官</span>
+        <h1>读懂世界，<br /><span class="gradient-text">只需一次点击</span></h1>
+        <p class="hero-desc">
+          译见是一款轻量的 Chrome AI 翻译插件。全页面翻译、划词即译、智能网页总结，
+          中英互译自然流畅。配置了你自己的 AI 密钥，让每一次阅读都畅通无阻。
+        </p>
+        <div class="hero-actions">
+          <a href="#install" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            立即安装
+          </a>
+          <a href="#features" class="btn btn-ghost">了解功能 →</a>
+        </div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> 完全免费</span>
+          <span><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> 隐私可控</span>
+          <span><svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> 兼容 OpenAI 协议</span>
+        </div>
+      </div>
+
+      <!-- 产品界面示意 -->
+      <div class="hero-visual reveal">
+        <div class="browser-mock">
+          <div class="browser-bar">
+            <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+            <div class="browser-url">example.com/article</div>
+          </div>
+          <div class="browser-body">
+            <div class="mock-line w90"></div>
+            <div class="mock-line w70 hl"></div>
+            <div class="mock-line w95"></div>
+            <div class="mock-line w80"></div>
+            <div class="mock-line w60 hl2"></div>
+            <div class="mock-line w88"></div>
+          </div>
+          <div class="mock-popup">
+            <div class="mock-popup-head"><span>译</span> AI 翻译助手</div>
+            <div class="mock-popup-row"><span class="mock-icon">🌐</span><div><strong>翻译本页</strong><small>整页中英互译</small></div></div>
+            <div class="mock-popup-row"><span class="mock-icon">📝</span><div><strong>总结网页</strong><small>提炼正文要点</small></div></div>
+            <div class="mock-bubble">选中文字，即刻翻译 ↗</div>
+          </div>
+        </div>
+        <div class="float-badge badge-1">划词即译 ⚡</div>
+        <div class="float-badge badge-2">🌏 中英互译</div>
+      </div>
+    </div>
+    <div class="hero-wave">
+      <svg viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0,40 C360,90 1080,0 1440,50 L1440,90 L0,90 Z" fill="#fff"/></svg>
+    </div>
+  </section>
+
+  <!-- 核心功能 -->
+  <section class="section features" id="features">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">核心功能</span>
+        <h2>三种方式，读懂每一页</h2>
+        <p>无论是通读全文、查询词组，还是快速了解一篇长文，译见都能胜任。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-blue">
+            <svg viewBox="0 0 24 24" width="28" height="28"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 14h4M7 17h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 13l1.5 1.5L19 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>全页面翻译</h3>
+          <p>一键翻译整个网页，保留原有排版与结构。批量处理、智能分段，长文也能快速呈现译文，随时一键恢复原文。</p>
+          <ul class="feature-list">
+            <li>保留网页布局，阅读体验不变</li>
+            <li>批量翻译，速度快</li>
+            <li>一键还原，随时对照原文</li>
+          </ul>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-purple">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7V5a2 2 0 012-2h2M16 3h2a2 2 0 012 2v2M20 17v2a2 2 0 01-2 2h-2M8 21H6a2 2 0 01-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="9" width="10" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h3>划词翻译</h3>
+          <p>选中任意文字，浮动气泡即时显示译文。生词、短语、整句都能随手翻译，还能一键复制结果，不打断阅读节奏。</p>
+          <ul class="feature-list">
+            <li>选中即译，无需切换页面</li>
+            <li>浮动气泡，随叫随走</li>
+            <li>支持右键菜单翻译选中文字</li>
+          </ul>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="feature-icon icon-pink">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 2v6h6M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>网页总结</h3>
+          <p>长篇报道、研究文章一键提炼要点。AI 自动梳理核心内容，生成简洁摘要，让你在几秒内抓住文章重点。</p>
+          <ul class="feature-list">
+            <li>自动提取正文，忽略干扰元素</li>
+            <li>结构化要点，一目了然</li>
+            <li>总结可复制，方便分享记录</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 为什么选择 -->
+  <section class="section why" id="why">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">为什么选择译见</span>
+        <h2>强大，却足够简单</h2>
+      </div>
+      <div class="why-grid">
+        <div class="why-item reveal">
+          <div class="why-num">01</div>
+          <h4>中英自动互译</h4>
+          <p>智能识别源语言，自动选择翻译方向，也可手动指定源语言与目标语言。</p>
+        </div>
+        <div class="why-item reveal">
+          <div class="why-num">02</div>
+          <h4>兼容 OpenAI 协议</h4>
+          <p>填入自己的 BaseUrl 与 API Key，即可接入 DeepSeek、OpenAI 等兼容模型。</p>
+        </div>
+        <div class="why-item reveal">
+          <div class="why-num">03</div>
+          <h4>隐私由你掌控</h4>
+          <p>配置仅保存在本地浏览器，翻译内容只发送给你自己配置的 AI 服务。</p>
+        </div>
+        <div class="why-item reveal">
+          <div class="why-num">04</div>
+          <h4>历史与用量统计</h4>
+          <p>管理面板集中查看翻译历史与 Token 消耗，配置语言、管理数据都方便。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 安装步骤 -->
+  <section class="section install" id="install">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">快速上手</span>
+        <h2>三步，即刻启用</h2>
+        <p>无需注册，无需付费，几分钟即可开始使用。</p>
+      </div>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h3>加载插件</h3>
+            <p>打开 Chrome 地址栏输入 <code>chrome://extensions</code>，开启右上角「开发者模式」。</p>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h3>选择插件目录</h3>
+            <p>点击「加载已解压的扩展程序」，选择本项目的根目录（包含 manifest.json 的文件夹）。</p>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h3>配置 AI 服务</h3>
+            <p>点击工具栏插件图标，填入 BaseUrl、API Key 和模型名称，保存后即可开始翻译。可点击「测试连接」验证配置。</p>
+          </div>
+        </div>
+      </div>
+      <div class="install-tip reveal">
+        <span class="tip-icon">💡</span>
+        <p><strong>小提示：</strong>插件支持 DeepSeek 等兼容 OpenAI 协议的服务。填写 <code>https://api.deepseek.com</code> 与对应的模型名即可使用。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section faq" id="faq">
+    <div class="container faq-inner">
+      <div class="section-head left reveal">
+        <span class="eyebrow">常见问题</span>
+        <h2>你可能想知道</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item reveal">
+          <summary>插件是完全免费的吗？<span class="plus"></span></summary>
+          <p>插件本身完全免费。翻译功能使用你自己的 AI 服务密钥，因此只需向你所使用的 AI 服务商支付正常的 API 调用费用。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>我的 API Key 会被上传吗？<span class="plus"></span></summary>
+          <p>不会。你的 API Key 只保存在本地浏览器的扩展存储中，翻译请求由插件直接发送给你配置的 AI 服务，不经过任何第三方服务器。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>支持哪些浏览器和模型？<span class="plus"></span></summary>
+          <p>插件基于 Chrome 扩展 Manifest V3 开发，适用于 Chrome 及 Chromium 内核浏览器（如 Edge）。任何兼容 OpenAI Chat Completions 协议的模型均可使用。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <div class="container cta-inner reveal">
+      <h2>准备好畅读无障碍的世界了吗？</h2>
+      <p>立即安装译见，让语言不再成为获取知识的障碍。</p>
+      <a href="#install" class="btn btn-light">开始安装 →</a>
+    </div>
+  </section>
+
+  <!-- 页脚 -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="brand footer-brand">
+        <span class="brand-logo">译</span>
+        <span class="brand-name">译见</span>
+      </div>
+      <p>一个简洁、强大的 Chrome AI 翻译插件。</p>
+      <p class="copyright">© 2026 译见 · AI 翻译助手</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
