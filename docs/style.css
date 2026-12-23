@@ -181,6 +181,25 @@ img, svg { display: block; }
 .sticker-card h3 { margin: 0 0 10px; font-size: 17px; }
 .sticker-card p { margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
 
+/* 真实效果展示 */
+.showcase { margin-top: 50px; }
+.showcase-head { text-align: center; margin-bottom: 22px; }
+.showcase-head .eyebrow { margin-bottom: 8px; }
+.showcase-head h3 { margin: 0; font-size: 22px; letter-spacing: -.2px; }
+.showcase-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+.showcase-card {
+  margin: 0;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; box-shadow: 0 8px 26px rgba(40, 46, 90, .07);
+  transition: transform .25s, box-shadow .25s, border-color .25s;
+}
+.showcase-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: #d8ddff; }
+.showcase-shot { background: #eef1f9; border-bottom: 1px solid var(--line); }
+.showcase-shot img { width: 100%; height: auto; display: block; }
+.showcase-card figcaption { padding: 16px 20px 18px; }
+.showcase-card figcaption strong { display: block; font-size: 15px; margin-bottom: 5px; color: var(--ink); }
+.showcase-card figcaption span { display: block; font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+
 /* ---------- 为什么选择 ---------- */
 .why { background: #fff; }
 .why-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 40px; max-width: 900px; margin: 0 auto; }
@@ -259,6 +278,7 @@ code { background: #f0f2fa; color: var(--primary-dark); padding: 2px 8px; border
   .hero-visual { max-width: 520px; margin: 0 auto; width: 100%; }
   .feature-grid, .sticker-grid { grid-template-columns: repeat(2, 1fr); }
   .sticker-grid { max-width: 720px; margin: 0 auto; }
+  .showcase-grid { max-width: 760px; margin: 0 auto; }
   .faq-inner { grid-template-columns: 1fr; gap: 24px; }
   .nav-links { gap: 20px; }
   .brand-tag { display: none; }
@@ -288,7 +308,7 @@ code { background: #f0f2fa; color: var(--primary-dark); padding: 2px 8px; border
   .hero-meta { gap: 14px; }
   .section { padding: 70px 0; }
   .section-head { margin-bottom: 40px; }
-  .feature-grid, .sticker-grid { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
+  .feature-grid, .sticker-grid, .showcase-grid { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; }
   .browser-mock { transform: none; }
   .mock-popup { right: -6px; bottom: -20px; width: 210px; }
   .badge-1 { left: -8px; top: -14px; }

@@ -704,12 +704,8 @@
     document.addEventListener('mouseup', () => { drawing = false; });
   }
 
-  /** 将贴图（标题 + 译文 + 标注）合成 PNG 并下载 */
-  async function saveBubbleAsPng(bubble) {
-    if (!bubble.classList.contains('pinned')) {
-      showToast('仅贴图支持另存为', 'warn');
-      return { ok: false, error: '仅贴图支持另存为' };
-    }
+  /** 将贴图（标题 + 内容 + 标注）合成为 PNG 画布 */
+  function renderBubblePng(bubble) {
     const body = bubble.querySelector('.ai-bubble-body');
     const text = body.innerText.trim();
     const canvas = bubble.querySelector('.ai-bubble-canvas');
@@ -739,7 +735,8 @@
     ctx.fillRect(0, 0, width, headH);
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('AI 翻译 · 译见', pad, 28);
+    const title = (bubble.querySelector('.ai-bubble-title')?.textContent || 'AI 翻译').trim();
+    ctx.fillText(`${title} · 译见`, pad, 28);
 
     // 译文文字
     ctx.fillStyle = '#1f2330';
@@ -750,7 +747,16 @@
     if (canvas && canvas.width) {
       ctx.drawImage(canvas, 0, headH, width, bodyH);
     }
+    return out;
+  }
 
+  /** 将贴图合成 PNG 并下载（仅贴图支持） */
+  async function saveBubbleAsPng(bubble) {
+    if (!bubble.classList.contains('pinned')) {
+      showToast('仅贴图支持另存为', 'warn');
+      return { ok: false, error: '仅贴图支持另存为' };
+    }
+    const out = renderBubblePng(bubble);
     const link = document.createElement('a');
     link.download = `ai-translate-${Date.now()}.png`;
     link.href = out.toDataURL('image/png');
@@ -759,6 +765,30 @@
     link.remove();
     showToast('已另存为 PNG 图片', 'success');
     return { ok: true, width: out.width, height: out.height };
+  }
+
+  /** 将贴图合成 PNG 并复制到剪贴板（仅贴图支持，粘贴即可得到图片） */
+  async function copyBubbleAsPng(bubble) {
+    if (!bubble.classList.contains('pinned')) {
+      showToast('仅贴图支持复制图片', 'warn');
+      return { ok: false, error: '仅贴图支持复制图片' };
+    }
+    const out = renderBubblePng(bubble);
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
+        throw new Error('当前环境不支持写入图片剪贴板');
+      }
+      const blob = await new Promise((resolve, reject) => {
+        out.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG 生成失败'))), 'image/png');
+      });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast('已复制为 PNG 图片，可直接粘贴', 'success');
+      return { ok: true, width: out.width, height: out.height };
+    } catch (err) {
+      const message = err?.message || String(err);
+      showToast(`复制图片失败：${message}，可改用「另存为」`, 'error');
+      return { ok: false, error: message };
+    }
   }
 
   function wrapText(text, maxWidth) {
@@ -795,6 +825,7 @@
         <button class="ai-edit-act" data-act="undo">↩ 撤销</button>
         <button class="ai-edit-act" data-act="clear">🗑 清空标注</button>
         <button class="ai-edit-act" data-act="text">✎ 编辑文字</button>
+        ${bubble.classList.contains('pinned') ? '<button class="ai-edit-act" data-act="copy-image">📋 复制图片</button>' : ''}
         ${bubble.classList.contains('pinned') ? '<button class="ai-edit-act" data-act="save">💾 另存为</button>' : ''}
         ${bubble.classList.contains('pinned') ? `
         <button class="ai-edit-act" data-act="unpin">📌 取消贴图</button>
@@ -819,7 +850,11 @@
       closeEditMenu();
       showToast('可直接修改译文文字，点击空白处结束', 'success');
     };
-    // 只有贴图（已固定）才允许另存为
+    // 只有贴图（已固定）才允许复制图片与另存为
+    menu.querySelector('[data-act="copy-image"]')?.addEventListener('click', () => {
+      copyBubbleAsPng(bubble);
+      closeEditMenu();
+    });
     menu.querySelector('[data-act="save"]')?.addEventListener('click', () => {
       saveBubbleAsPng(bubble);
       closeEditMenu();
@@ -911,6 +946,6 @@
   window.__aiTranslator = {
     translatePage, restorePage, summarizePage,
     doSelectionTranslate, doSelectionSearch, pinSelectionText, copySelectedText,
-    saveBubbleAsPng
+    saveBubbleAsPng, copyBubbleAsPng
   };
 })();

@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="一款简洁强大的 Chrome AI 翻译插件，支持全页面翻译、选区操作条（AI 搜索/复制/翻译/贴图）、贴图固定与编辑、网页总结，兼容 OpenAI 协议，中英互译自然流畅。" />
+  <meta name="description" content="一款简洁强大的 Chrome AI 翻译插件，支持全页面翻译、选区操作条（AI 搜索/复制/翻译/贴图）、贴图固定与编辑、右键复制为 PNG 图片或另存为、网页总结，兼容 OpenAI 协议，中英互译自然流畅。" />
+  <meta property="og:image" content="https://wpb1107187868-debug.github.io/ai-translator-extension/assets/showcase-selection-bar.png" />
+  <meta property="og:title" content="译见 · AI 翻译助手 — 让阅读无障碍" />
+  <meta property="og:description" content="全页面翻译、选区操作条、贴图标注，支持右键复制为 PNG 图片，兼容 OpenAI 协议。" />
   <title>译见 · AI 翻译助手 — 让阅读无障碍</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -114,11 +117,11 @@
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7V5a2 2 0 012-2h2M16 3h2a2 2 0 012 2v2M20 17v2a2 2 0 01-2 2h-2M8 21H6a2 2 0 01-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="9" width="10" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </div>
           <h3>划词操作条与贴图</h3>
-          <p>选中任意文字，先弹出四合一操作条：AI 搜索、复制、翻译、贴图。复制与贴图不调用 AI、不消耗 Token；需要翻译或搜索时才请求模型，译文点 📌 即可贴到页面上，只显示译文内容。</p>
+          <p>选中任意文字，先弹出四合一操作条：AI 搜索、复制、翻译、贴图。复制与贴图不调用 AI、不消耗 Token；需要翻译或搜索时才请求模型，译文点 📌 即可贴到页面上，只显示译文内容；右击贴图还能复制为 PNG 图片或另存为。</p>
           <ul class="feature-list">
             <li>选区操作条：AI 搜索 / 复制 / 翻译 / 贴图一步直达</li>
             <li>复制、贴图零 Token 消耗，避免划词就调用 AI</li>
-            <li>贴图可拖动、滚轮调透明度、右键标注与另存为 PNG</li>
+            <li>右键标注、复制图片 / 另存为 PNG，贴图可拖动、滚轮调透明度</li>
           </ul>
         </article>
 
@@ -168,14 +171,41 @@
           <p>右击贴图打开工具栏，选好工具后菜单自动隐藏不遮挡内容；支持荧光标记、下划线、马赛克、画笔、橡皮擦、撤销与改文字，再次右击可重新唤出。</p>
         </div>
         <div class="sticker-card reveal">
-          <div class="sticker-icon">💾</div>
-          <h3>另存为 PNG（仅贴图）</h3>
-          <p>只有已固定的贴图才在右键菜单提供「另存为」，把内容与标注一键合成高清图片；未贴图的临时气泡不提供该入口。</p>
+          <div class="sticker-icon">📋</div>
+          <h3>复制图片 / 另存为 PNG</h3>
+          <p>只有已固定的贴图才在右键菜单提供「复制图片」与「另存为」：复制后剪贴板里就是 PNG 图片，可直接粘贴到聊天或文档；另存为则保存高清 PNG，标注一并保留。</p>
         </div>
         <div class="sticker-card reveal">
           <div class="sticker-icon">🔋</div>
           <h3>避免 Token 浪费</h3>
           <p>复制与贴图都不调用 AI，0 Token 消耗；只有「翻译」和「AI 搜索」才请求模型。已有同文本的译文或搜索结果时，再点贴图会直接复用，不重复请求。</p>
+        </div>
+      </div>
+
+      <div class="showcase reveal">
+        <div class="showcase-head">
+          <span class="eyebrow">真实效果</span>
+          <h3>看看它在网页里的样子</h3>
+        </div>
+        <div class="showcase-grid">
+          <figure class="showcase-card">
+            <div class="showcase-shot">
+              <img src="assets/showcase-selection-bar.png" alt="选中文字后弹出 AI 搜索、复制、翻译、贴图操作条" width="1040" height="820" />
+            </div>
+            <figcaption>
+              <strong>选中即弹出四合一操作条</strong>
+              <span>AI 搜索、复制、翻译、贴图按需选择；不点翻译或搜索就不会消耗 Token。</span>
+            </figcaption>
+          </figure>
+          <figure class="showcase-card">
+            <div class="showcase-shot">
+              <img src="assets/showcase-copy-png.png" alt="贴图右键菜单支持复制图片（PNG）与另存为" width="1040" height="820" />
+            </div>
+            <figcaption>
+              <strong>右键复制图片 / 另存为 PNG</strong>
+              <span>标注与文字一键合成为 PNG：可直接复制到剪贴板粘贴，也可另存为高清图片。</span>
+            </figcaption>
+          </figure>
         </div>
       </div>
     </div>
@@ -287,7 +317,11 @@
         </details>
         <details class="faq-item reveal">
           <summary>贴图功能怎么使用？<span class="plus"></span></summary>
-          <p>方式一：选中文字后在操作条点「贴图」，直接把原文固定为便签；方式二：选中文字点「翻译」，在译文气泡右上角点 📌 固定译文。固定后只显示内容，可拖动、滚轮调透明度；右击贴图可进行荧光标记、下划线、马赛克等标注（选好工具后菜单自动隐藏，再次右击重新唤出），也可另存为 PNG、取消贴图或关闭贴图。</p>
+          <p>方式一：选中文字后在操作条点「贴图」，直接把原文固定为便签；方式二：选中文字点「翻译」，在译文气泡右上角点 📌 固定译文。固定后只显示内容，可拖动、滚轮调透明度；右击贴图可进行荧光标记、下划线、马赛克等标注（选好工具后菜单自动隐藏，再次右击重新唤出），也可复制图片、另存为 PNG、取消贴图或关闭贴图。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>「复制图片」复制出来是什么格式？<span class="plus"></span></summary>
+          <p>右键贴图选择「📋 复制图片」后，贴图（文字 + 标注）会合成为一张 <strong>PNG 图片</strong>写入剪贴板，直接 Ctrl+V / ⌘V 粘贴到聊天窗口、文档或笔记里就是图片；「💾 另存为」则保存为高清 PNG 文件。两者都只对已固定的贴图开放。</p>
         </details>
       </div>
     </div>

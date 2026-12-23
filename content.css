@@ -87,6 +87,25 @@
 .ai-bubble.pinned .ai-bubble-body { padding: 12px 14px; min-height: 0; max-height: 320px; }
 .ai-bubble.dragging { cursor: grabbing; transition: none; }
 .ai-bubble.editing { cursor: default; }
+/* 贴图移除 #ai-translate-bubble id 后仍保持白色卡片外观与排版 */
+.ai-bubble {
+  width: 320px;
+  background: #fff;
+  border: 1px solid #e6e8ef;
+  border-radius: 14px;
+  overflow: hidden;
+  font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #1f2330;
+  animation: ai-pop 0.16s ease-out;
+}
+.ai-bubble .ai-bubble-body {
+  padding: 14px;
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-height: 46px;
+}
 #ai-translate-bubble .ai-bubble-body {
   padding: 14px;
   max-height: 260px;
