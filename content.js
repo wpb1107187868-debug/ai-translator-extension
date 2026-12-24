@@ -35,6 +35,14 @@
 
   /* ---------------- 工具 ---------------- */
 
+  function cloneRect(rect) {
+    return {
+      left: rect?.left || 0, top: rect?.top || 0,
+      right: rect?.right || 0, bottom: rect?.bottom || 0,
+      width: rect?.width || 0, height: rect?.height || 0
+    };
+  }
+
   function isTranslatableText(text) {
     const t = text.trim();
     return t.length >= 2 && /[\u4e00-\u9fffA-Za-z]/.test(t);
@@ -184,7 +192,10 @@
   }
 
   function createBubble(rect, options = {}) {
-    const { title = 'AI 翻译', loadingText = '翻译中…', text = null, pinned: startPinned = false } = options;
+    const {
+      title = 'AI 翻译', loadingText = '翻译中…', text = null,
+      pinned: startPinned = false, style = null, atSelection = false
+    } = options;
     closeBubble();
     const bubble = document.createElement('div');
     bubble.id = 'ai-translate-bubble';
@@ -203,11 +214,31 @@
         <button class="ai-bubble-retry">重试</button>
       </div>`;
 
-    const x = Math.min(window.scrollX + rect.left + rect.width / 2 - 160, window.scrollX + document.documentElement.clientWidth - 330);
-    const y = window.scrollY + rect.bottom + 10;
-    bubble.style.left = `${Math.max(8, x)}px`;
-    bubble.style.top = `${y}px`;
+    // 默认放在选区侧边（优先右侧，其次左侧），与选区顶部对齐，避免遮挡下方正文
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    const gap = 12;
+    const desiredW = 320;
+    const rightSpace = vw - rect.right - gap - 8;
+    const leftSpace = rect.left - gap - 8;
+    const useRight = rightSpace >= leftSpace;
+    const avail = Math.max(rightSpace, leftSpace);
+    const width = Math.min(desiredW, Math.max(200, avail));
+    let left = useRight ? rect.right + gap : rect.left - gap - width;
+    let top = rect.top - 6;
+    left = Math.max(8, Math.min(left, vw - width - 8));
+    top = Math.max(8, Math.min(top, vh - 220));
+    bubble.style.width = `${width}px`;
+    bubble.style.left = `${window.scrollX + left}px`;
+    bubble.style.top = `${window.scrollY + top}px`;
+    if (atSelection) {
+      // 直接贴图：贴合选区左上角，贴图后由 pinBubble 转成 fixed 并应用原文样式
+      bubble.style.left = `${window.scrollX + rect.left}px`;
+      bubble.style.top = `${window.scrollY + rect.top}px`;
+    }
     document.body.appendChild(bubble);
+    bubble._selectionStyle = style || state.lastSelectionStyle || null;
+    bubble._selectionRect = cloneRect(rect);
     if (text != null) bubble.querySelector('.ai-bubble-body').textContent = text;
 
     const pinBtn = bubble.querySelector('.ai-bubble-pin');
@@ -241,10 +272,23 @@
       bubble.classList.add('pinned');
       pinBtn.classList.add('pinned-active');
       pinBtn.title = '取消贴图固定';
-      // 转为固定贴图：只展示译文，浮于页面上方、可拖动、滚轮调透明度
+      // 转为固定贴图：只展示内容，字号/宽度与页面原文一致，浮于页面上方、可拖动、滚轮调透明度
       bubble.style.position = 'fixed';
-      bubble.style.left = `${Math.max(8, Math.min(parseFloat(bubble.style.left) - window.scrollX, document.documentElement.clientWidth - 330))}px`;
-      bubble.style.top = `${Math.max(8, Math.min(parseFloat(bubble.style.top) - window.scrollY, document.documentElement.clientHeight - 220))}px`;
+      const selStyle = bubble._selectionStyle;
+      let stickerWidth = parseFloat(bubble.style.width) || 320;
+      if (selStyle) {
+        const body = bubble.querySelector('.ai-bubble-body');
+        body.style.fontSize = `${selStyle.fontSize}px`;
+        body.style.lineHeight = selStyle.lineHeight || '1.55';
+        if (selStyle.fontFamily) body.style.fontFamily = selStyle.fontFamily;
+        if (selStyle.color) body.style.color = selStyle.color;
+        const rectWidth = Math.round(bubble._selectionRect?.width || 320);
+        stickerWidth = Math.min(Math.max(rectWidth, 180), Math.min(720, document.documentElement.clientWidth - 24));
+        bubble.style.width = `${stickerWidth}px`;
+        bubble.dataset.fontSize = String(selStyle.fontSize);
+      }
+      bubble.style.left = `${Math.max(8, Math.min(parseFloat(bubble.style.left) - window.scrollX, document.documentElement.clientWidth - stickerWidth - 8))}px`;
+      bubble.style.top = `${Math.max(8, Math.min(parseFloat(bubble.style.top) - window.scrollY, document.documentElement.clientHeight - 120))}px`;
       if (!state.pinnedBubbles.includes(bubble)) state.pinnedBubbles.push(bubble);
       if (state.bubble === bubble) {
         // 让出 id，避免与后续新建的划词气泡重复
@@ -264,6 +308,15 @@
       bubble.style.position = 'absolute';
       bubble.style.left = `${parseFloat(bubble.style.left) + window.scrollX}px`;
       bubble.style.top = `${parseFloat(bubble.style.top) + window.scrollY}px`;
+      if (bubble._selectionStyle) {
+        const body = bubble.querySelector('.ai-bubble-body');
+        body.style.fontSize = '';
+        body.style.lineHeight = '';
+        body.style.fontFamily = '';
+        body.style.color = '';
+        bubble.style.width = '';
+        delete bubble.dataset.fontSize;
+      }
       opacity = 1;
       bubble.style.opacity = '1';
       delete bubble.dataset.opacity;
@@ -274,6 +327,16 @@
     }
 
     pinBtn.onclick = () => (pinned ? unpinBubble() : pinBubble());
+    // 贴图后双击：默认复制为 PNG 图片，成功后移除贴图
+    bubble.addEventListener('dblclick', (e) => {
+      if (!pinned || bubble.classList.contains('editing')) return;
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      copyBubbleAsPng(bubble).then((result) => {
+        if (result?.ok) removeBubble();
+      });
+    });
     bubble._pinBubble = pinBubble;
     bubble._unpinBubble = unpinBubble;
     bubble._removeBubble = removeBubble;
@@ -354,9 +417,9 @@
     }
   }
 
-  function showSelectBar(text, rect) {
+  function showSelectBar(text, rect, style = null) {
     closeSelectBar();
-    state.pendingSelection = { text, rect: { ...rect } };
+    state.pendingSelection = { text, rect: cloneRect(rect), style };
     const bar = document.createElement('div');
     bar.id = 'ai-select-bar';
     bar.className = 'ai-translate-ignore ai-select-bar';
@@ -389,7 +452,7 @@
         if (action === 'copy') copySelectedText(pending.text);
         else if (action === 'translate') doSelectionTranslate(pending.text);
         else if (action === 'search') doSelectionSearch(pending.text);
-        else if (action === 'sticker') pinSelectionText(pending.text);
+        else if (action === 'sticker') pinSelectionText(pending.text, pending.style);
       });
     });
   }
@@ -417,17 +480,35 @@
   }
 
   /** 直接把选中文字贴成便签（不调用 AI，不消耗 Token）；若已有同文本气泡则直接固定该气泡 */
-  function pinSelectionText(text) {
+  function pinSelectionText(text, style = null) {
     if (!text) return;
     closeSelectBar();
     const existing = state.bubble;
     if (existing && existing.isConnected && existing._selectionText === text && !existing.classList.contains('pinned')) {
+      existing._selectionStyle = style || state.lastSelectionStyle || existing._selectionStyle;
       existing._pinBubble?.();
       return;
     }
     const rect = state.lastRect || { left: 100, top: 80, bottom: 100, width: 100 };
-    const bubble = createBubble(rect, { title: '贴图', text, pinned: true });
+    const selStyle = style || state.lastSelectionStyle || null;
+    const bubble = createBubble(rect, { title: '贴图', text, pinned: true, style: selStyle, atSelection: true });
     bubble._selectionText = text;
+  }
+
+  /** 读取选区所在元素的字体样式，使贴图与页面原文大小一致 */
+  function getSelectionStyle(selection) {
+    const node = selection?.anchorNode;
+    const el = node?.nodeType === Node.ELEMENT_NODE ? node : (node?.parentElement || selection?.focusNode?.parentElement);
+    if (!el) return null;
+    const cs = window.getComputedStyle(el);
+    const fontSize = parseFloat(cs.fontSize);
+    if (!fontSize || fontSize < 10 || fontSize > 40) return null;
+    return {
+      fontSize,
+      lineHeight: cs.lineHeight && cs.lineHeight !== 'normal' ? cs.lineHeight : '',
+      fontFamily: cs.fontFamily || '',
+      color: cs.color || ''
+    };
   }
 
   function onMouseUp(event) {
@@ -453,8 +534,9 @@
       rect = { left: 100, top: 80, bottom: 100, width: 100 };
     }
     state.lastRect = rect;
+    state.lastSelectionStyle = getSelectionStyle(selection);
     // 先展示操作条，由用户选择动作，避免划词就调用 AI 浪费 Token
-    showSelectBar(text, rect);
+    showSelectBar(text, rect, state.lastSelectionStyle);
   }
 
   /* ---------------- 网页总结 ---------------- */
@@ -713,8 +795,9 @@
     const pad = 20;
     const headH = 44;
     const width = Math.max(300, Math.ceil(bubble.getBoundingClientRect().width));
-    const lineH = 24;
-    const lines = text.split('\n').flatMap((line) => wrapText(line, width - pad * 2));
+    const bodyFont = Number(bubble.dataset.fontSize) || 14;
+    const lineH = Math.round(bodyFont * 1.7);
+    const lines = text.split('\n').flatMap((line) => wrapText(line, width - pad * 2, bodyFont));
     const bodyH = Math.max(80, lines.length * lineH + pad * 2);
     const height = headH + bodyH;
 
@@ -738,10 +821,10 @@
     const title = (bubble.querySelector('.ai-bubble-title')?.textContent || 'AI 翻译').trim();
     ctx.fillText(`${title} · 译见`, pad, 28);
 
-    // 译文文字
+    // 正文文字（跟随贴图字号）
     ctx.fillStyle = '#1f2330';
-    ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-    lines.forEach((line, i) => ctx.fillText(line, pad, headH + pad + 16 + i * lineH));
+    ctx.font = `${bodyFont}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    lines.forEach((line, i) => ctx.fillText(line, pad, headH + pad + bodyFont + i * lineH));
 
     // 叠加标注画布
     if (canvas && canvas.width) {
@@ -791,9 +874,9 @@
     }
   }
 
-  function wrapText(text, maxWidth) {
+  function wrapText(text, maxWidth, fontSize = 14) {
     const ctx = document.createElement('canvas').getContext('2d');
-    ctx.font = '14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = `${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`;
     const out = [];
     let line = '';
     for (const ch of text) {

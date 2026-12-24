@@ -117,11 +117,11 @@
             <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7V5a2 2 0 012-2h2M16 3h2a2 2 0 012 2v2M20 17v2a2 2 0 01-2 2h-2M8 21H6a2 2 0 01-2-2v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="7" y="9" width="10" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </div>
           <h3>划词操作条与贴图</h3>
-          <p>选中任意文字，先弹出四合一操作条：AI 搜索、复制、翻译、贴图。复制与贴图不调用 AI、不消耗 Token；需要翻译或搜索时才请求模型，译文点 📌 即可贴到页面上，只显示译文内容；右击贴图还能复制为 PNG 图片或另存为。</p>
+          <p>选中任意文字，先弹出四合一操作条：AI 搜索、复制、翻译、贴图。复制与贴图不调用 AI、不消耗 Token；译文气泡显示在选区侧边不遮挡正文，点 📌 即可贴到页面上，字号/宽度贴合原文；右击贴图可复制 PNG 图片或另存为，双击贴图直接复制 PNG 并收起。</p>
           <ul class="feature-list">
             <li>选区操作条：AI 搜索 / 复制 / 翻译 / 贴图一步直达</li>
-            <li>复制、贴图零 Token 消耗，避免划词就调用 AI</li>
-            <li>右键标注、复制图片 / 另存为 PNG，贴图可拖动、滚轮调透明度</li>
+            <li>复制、贴图零 Token 消耗，译文气泡侧边显示不遮挡</li>
+            <li>贴图字号/宽度贴合原文，双击复制 PNG 并自动消失</li>
           </ul>
         </article>
 
@@ -158,7 +158,7 @@
         <div class="sticker-card reveal">
           <div class="sticker-icon">📌</div>
           <h3>贴图固定与拖动</h3>
-          <p>在操作条点「贴图」可直接把选中文字固定为便签；译文气泡点右上角图钉也能固定译文。贴图只显示内容，滚动页面不消失，可同时贴多张对照阅读。</p>
+          <p>在操作条点「贴图」可直接把选中文字固定为便签；译文气泡点右上角图钉也能固定译文。贴图字号与宽度贴合页面原文、不超长，只显示选中内容；译文气泡默认出现在选区侧边，避免遮挡正文。</p>
         </div>
         <div class="sticker-card reveal">
           <div class="sticker-icon">🎚️</div>
@@ -173,7 +173,7 @@
         <div class="sticker-card reveal">
           <div class="sticker-icon">📋</div>
           <h3>复制图片 / 另存为 PNG</h3>
-          <p>只有已固定的贴图才在右键菜单提供「复制图片」与「另存为」：复制后剪贴板里就是 PNG 图片，可直接粘贴到聊天或文档；另存为则保存高清 PNG，标注一并保留。</p>
+          <p>已固定的贴图可右键「复制图片」或「另存为」：复制后剪贴板里就是 PNG 图片，可直接粘贴到聊天或文档；另存为则保存高清 PNG，标注一并保留。还可以直接双击贴图，一键复制 PNG 并让贴图消失。</p>
         </div>
         <div class="sticker-card reveal">
           <div class="sticker-icon">🔋</div>
@@ -313,11 +313,15 @@
         </details>
         <details class="faq-item reveal">
           <summary>选中文字后为什么没有直接翻译？<span class="plus"></span></summary>
-          <p>为了避免 Token 浪费，选中文字后只会弹出操作条，由你决定要做什么：点「复制」复制原文、点「贴图」直接固定便签，这两种操作都不会调用 AI；只有点「翻译」或「AI 搜索」时才会请求模型。另外，只有贴图（已固定的便签/译文）才支持右键「另存为」PNG。</p>
+          <p>为了避免 Token 浪费，选中文字后只会弹出操作条，由你决定要做什么：点「复制」复制原文、点「贴图」直接固定便签，这两种操作都不会调用 AI；只有点「翻译」或「AI 搜索」时才会请求模型。另外，复制图片、另存为 PNG 和双击复制只对已固定的贴图开放。</p>
         </details>
         <details class="faq-item reveal">
           <summary>贴图功能怎么使用？<span class="plus"></span></summary>
-          <p>方式一：选中文字后在操作条点「贴图」，直接把原文固定为便签；方式二：选中文字点「翻译」，在译文气泡右上角点 📌 固定译文。固定后只显示内容，可拖动、滚轮调透明度；右击贴图可进行荧光标记、下划线、马赛克等标注（选好工具后菜单自动隐藏，再次右击重新唤出），也可复制图片、另存为 PNG、取消贴图或关闭贴图。</p>
+          <p>方式一：选中文字后在操作条点「贴图」，直接把原文固定为便签；方式二：选中文字点「翻译」，译文气泡出现在选区侧边，点右上角 📌 固定译文。贴图只显示内容，字号/宽度与原文一致；可拖动、滚轮调透明度；右击贴图可进行荧光标记、下划线、马赛克等标注（选好工具后菜单自动隐藏，再次右击重新唤出），也可复制图片、另存为 PNG、取消贴图或关闭贴图；双击贴图则直接复制为 PNG 并收起。</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>贴图大小、译文气泡位置和双击操作是怎样的？<span class="plus"></span></summary>
+          <p>贴图会自动读取选中文字的字号、行高和字体，宽度贴合选区范围（不超长），内容仅为选中的文字；点击「翻译」时译文气泡优先显示在选区右侧，空间不足时改到左侧或贴边，不落在下方遮挡正文；<strong>双击已固定的贴图</strong>会默认复制为 PNG 图片并让贴图消失（右键仍可复制图片 / 另存为 / 标注）。</p>
         </details>
         <details class="faq-item reveal">
           <summary>「复制图片」复制出来是什么格式？<span class="plus"></span></summary>
